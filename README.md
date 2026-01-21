@@ -146,5 +146,3 @@ Attribution is appreciated if used in coursework, tutorials, or research demonst
 Developed by Arafat Hossain, a mechanical engineering student with a focus on
 gas dynamics, numerical methods, and engineering visualization.
 
-
-লিখে দিতে পারি।

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jet Flow Simulator</title>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="main-wrapper">
+        <header>
+            <h1>Nozzle Flow Simulator</h1>
+            <p>"Simulating Gas Dynamics: From Stagnation to Supersonic"</p>
+        </header>
+
+        <div class="container">
+            <div class="controls-panel">
+                <h3>⚙️ Gas Properties</h3>
+                <div class="input-grid">
+                    <div class="control-group">
+                        <label>Gamma (γ)</label>
+                        <input type="number" id="gamma" value="1.4" step="0.01">
+                    </div>
+                    <div class="control-group">
+                        <label>R (J/kg·K)</label>
+                        <input type="number" id="R" value="287">
+                    </div>
+                </div>
+
+                <h3>🌡️ Stagnation State</h3>
+                <div class="input-grid">
+                    <div class="control-group">
+                        <label>T₀ (K)</label>
+                        <input type="number" id="T0" value="300">
+                    </div>
+                    <div class="control-group">
+                        <label>p₀ (kPa)</label>
+                        <input type="number" id="p0" value="500">
+                    </div>
+                </div>
+
+                <h3>📐 Geometry</h3>
+                <div class="control-group">
+                    <label>Nozzle Type</label>
+                    <select id="nozzleType">
+                        <option value="CD">Converging-Diverging (CD)</option>
+                        <option value="C">Converging Only</option>
+                    </select>
+                </div>
+                <div class="input-grid">
+                    <div class="control-group">
+                        <label>Inlet Ø (mm)</label>
+                        <input type="number" id="d_inlet" value="50">
+                    </div>
+                    <div class="control-group">
+                        <label>Throat Ø (mm)</label>
+                        <input type="number" id="d_throat" value="20">
+                    </div>
+                    <div class="control-group" id="exit_grp">
+                        <label>Exit Ø (mm)</label>
+                        <input type="number" id="d_exit" value="40">
+                    </div>
+                    <div class="control-group">
+                        <label>Length (mm)</label>
+                        <input type="number" id="length" value="200">
+                    </div>
+                </div>
+                <div class="control-group" id="th_pos_grp">
+                    <label>Throat Position (% of L)</label>
+                    <input type="number" id="throat_pos" value="40" min="10" max="90">
+                </div>
+
+                <h3>🎮 Flow Control</h3>
+                <div class="control-group">
+                    <label>Back Pressure p_b (kPa)</label>
+                    <input type="number" id="pb" placeholder="Optional (Vacuum if empty)">
+                </div>
+                <div class="control-group">
+                    <label>Regime (If Choked & CD)</label>
+                    <select id="regime">
+                        <option value="supersonic">Supersonic (Rocket)</option>
+                        <option value="subsonic">Subsonic (Venturi)</option>
+                    </select>
+                </div>
+
+                <button id="runBtn">🚀 Run Simulation</button>
+                <button id="theoryBtn" class="secondary-btn">📘 Theory & Formulas</button>
+            </div>
+
+            <div class="results-panel">
+                
+                <div class="status-bar">
+                    <div class="status-item" id="status-choke">Choked: -</div>
+                    <div class="status-item" id="status-throat">Throat @ -</div>
+                    <div class="status-item" id="status-mach">Exit M: -</div>
+                </div>
+
+                <div class="canvas-container">
+                    <canvas id="nozzleCanvas"></canvas>
+                </div>
+
+                <div class="charts-container">
+                    <div class="chart-wrapper">
+                        <canvas id="plotMach"></canvas>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="plotVel"></canvas>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="plotPress"></canvas>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="plotTemp"></canvas>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>x (mm)</th>
+                                <th>p (kPa)</th>
+                                <th>T (K)</th>
+                                <th>Mach</th>
+                                <th>V (m/s)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="theoryModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <h2>Isentropic Flow Theory</h2>
+            <div class="theory-body">
+                <p><strong>1. Stagnation Relations:</strong></p>
+                <div class="equation">$$ \frac{T_0}{T} = 1 + \frac{\gamma-1}{2}M^2 $$</div>
+                <div class="equation">$$ \frac{p_0}{p} = \left( \frac{T_0}{T} \right)^{\frac{\gamma}{\gamma-1}} $$</div>
+                
+                <p><strong>2. Area-Mach Relation:</strong></p>
+                <div class="equation">$$ \frac{A}{A^*} = \frac{1}{M} \left[ \frac{2}{\gamma+1} \left( 1 + \frac{\gamma-1}{2}M^2 \right) \right]^{\frac{\gamma+1}{2(\gamma-1)}} $$</div>
+                
+                <p><strong>3. Choking Condition:</strong></p>
+                <div class="equation">$$ p^* = p_0 \left( \frac{2}{\gamma+1} \right)^{\frac{\gamma}{\gamma-1}} $$</div>
+                <p>If \( p_b \leq p^* \), the flow is choked at the throat ($M=1$).</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
